@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/monitoring_history_model.dart';
+import '../services/laravel_api_service.dart';
 import '../services/monitoring_history_service.dart';
 import '../utils/constants.dart';
 
@@ -38,6 +40,10 @@ class _MonitoringHistoryModalState extends State<MonitoringHistoryModal> {
   MonitoringMetric _selectedMetric = MonitoringMetric.waterLevel;
   int? _hoveredIndex;
 
+  List<WeeklyReportItem> _weeklyReports = [];
+  bool _isLoadingReports = true;
+  int? _downloadingReportId;
+
   static const _shortMonths = [
     'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
@@ -51,6 +57,38 @@ class _MonitoringHistoryModalState extends State<MonitoringHistoryModal> {
   void initState() {
     super.initState();
     _selectedDayOffset = widget.initialDayOffset.clamp(0, 7);
+    _loadServerData();
+  }
+
+  Future<void> _loadServerData() async {
+    final results = await Future.wait([
+      MonitoringHistoryService.instance.syncFromServer(days: 7),
+      LaravelApiService.fetchWeeklyReports(),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+      _weeklyReports = results[1] as List<WeeklyReportItem>;
+      _isLoadingReports = false;
+    });
+  }
+
+  Future<void> _handleDownloadReport(WeeklyReportItem report) async {
+    setState(() => _downloadingReportId = report.id);
+    final savedPath = await LaravelApiService.downloadReportPdf(report);
+    if (!mounted) return;
+    setState(() => _downloadingReportId = null);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          savedPath != null
+              ? 'PDF tersimpan di: $savedPath'
+              : 'Gagal mengunduh PDF. Anda bisa salin link-nya.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   String _formatDayOption(int dayOffset) {
@@ -207,6 +245,11 @@ class _MonitoringHistoryModalState extends State<MonitoringHistoryModal> {
 
                     // 5. Hourly Table Logs 24 Jam
                     _buildHourlyLogsSection(records, isDark, textPrimary, textSecondary),
+
+                    const SizedBox(height: 22),
+
+                    // 6. Arsip Laporan Mingguan (PDF) dari Server Laravel
+                    _buildWeeklyReportsSection(isDark, textPrimary, textSecondary),
                   ],
                 ),
               ),
@@ -849,6 +892,156 @@ class _MonitoringHistoryModalState extends State<MonitoringHistoryModal> {
           color: color,
         ),
       ),
+    );
+  }
+
+  // ==========================================
+  // F. ARSIP LAPORAN MINGGUAN (PDF LARAVEL)
+  // ==========================================
+  Widget _buildWeeklyReportsSection(
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final surface = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+    final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.picture_as_pdf_rounded, size: 18, color: Color(0xFFEF4444)),
+            const SizedBox(width: 8),
+            Text(
+              'Arsip Laporan Mingguan (PDF)',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_isLoadingReports)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border),
+            ),
+            child: const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else if (_weeklyReports.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border),
+            ),
+            child: Text(
+              'Belum ada arsip laporan mingguan dari server.',
+              style: GoogleFonts.plusJakartaSans(fontSize: 12, color: textSecondary),
+            ),
+          )
+        else
+          ..._weeklyReports.map((report) {
+            final isDownloading = _downloadingReportId == report.id;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.description_rounded,
+                      size: 18,
+                      color: Color(0xFFEF4444),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          report.title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${report.totalLogs} data log tercatat',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Salin Link PDF',
+                    icon: Icon(Icons.copy_rounded, size: 17, color: textSecondary),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: report.downloadUrl));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Link PDF disalin ke clipboard'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                  ),
+                  TextButton.icon(
+                    onPressed: isDownloading ? null : () => _handleDownloadReport(report),
+                    icon: isDownloading
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_rounded, size: 16),
+                    label: Text(
+                      isDownloading ? 'Proses' : 'Unduh',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF0284C7),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+      ],
     );
   }
 

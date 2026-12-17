@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'laravel_api_service.dart';
 
 class AuthResult {
   final bool success;
@@ -57,27 +58,19 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Login authentication method (Simulates network/DB delay and checks credentials)
+  /// Login authentication method (terhubung ke API Laravel /api/mobile/login)
   Future<AuthResult> login({
     required String email,
     required String password,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
+    final cleanIdentifier = email.trim();
     final cleanPassword = password.trim();
 
     // 1. Basic validation
-    if (cleanEmail.isEmpty) {
+    if (cleanIdentifier.isEmpty) {
       return const AuthResult(
         success: false,
-        message: 'Silakan masukkan email kamu',
-      );
-    }
-
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(cleanEmail)) {
-      return const AuthResult(
-        success: false,
-        message: 'Format email tidak valid (contoh: user@gmail.com)',
+        message: 'Silakan masukkan username atau email kamu',
       );
     }
 
@@ -95,40 +88,39 @@ class AuthService extends ChangeNotifier {
       );
     }
 
-    // 2. Simulate realistic network / database latency (700ms)
-    await Future.delayed(const Duration(milliseconds: 700));
+    // 2. Autentikasi ke API Laravel (/api/mobile/login)
+    final apiRes = await LaravelApiService.login(
+      identifier: cleanIdentifier,
+      password: cleanPassword,
+    );
 
-    // 3. Match against dummy accounts or accept valid format credentials
-    final expectedPassword = dummyAccounts[cleanEmail];
-    final bool isMatched = (expectedPassword != null && expectedPassword == cleanPassword) ||
-        (cleanPassword == 'pass1234' || cleanPassword == 'admin123');
-
-    if (!isMatched) {
-      return const AuthResult(
+    if (!apiRes.success) {
+      return AuthResult(
         success: false,
-        message: 'Email atau password salah. Coba: user@gmail.com / pass1234',
+        message: apiRes.message,
       );
     }
 
-    // 4. Save session to SharedPreferences for persistent login
+    final resolvedUsername = apiRes.username ?? cleanIdentifier.split('@').first;
+    final capitalizedName = resolvedUsername.isNotEmpty
+        ? '${resolvedUsername[0].toUpperCase()}${resolvedUsername.substring(1)}'
+        : 'User';
+
+    // 3. Save session to SharedPreferences for persistent login
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefKeyLoggedIn, true);
-      await prefs.setString(_prefKeyEmail, cleanEmail);
-      final derivedName = cleanEmail.split('@').first;
-      final capitalizedName = derivedName.isNotEmpty
-          ? '${derivedName[0].toUpperCase()}${derivedName.substring(1)}'
-          : 'User';
+      await prefs.setString(_prefKeyEmail, cleanIdentifier);
       await prefs.setString(_prefKeyName, capitalizedName);
 
       _isAuthenticated = true;
-      _currentUserEmail = cleanEmail;
+      _currentUserEmail = cleanIdentifier;
       _currentUserName = capitalizedName;
       notifyListeners();
 
       return AuthResult(
         success: true,
-        email: cleanEmail,
+        email: cleanIdentifier,
       );
     } catch (e) {
       debugPrint('[AuthService] Save session error: $e');

@@ -404,7 +404,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               focusNode: _emailFocusNode,
                               onChanged: (_) => _onEmailTextChanged(),
                               onTap: _updateCursorLookProgress,
-                              keyboardType: TextInputType.emailAddress,
+                              keyboardType: TextInputType.text,
                               textInputAction: TextInputAction.next,
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 14.5,
@@ -413,13 +413,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               decoration: InputDecoration(
                                 prefixIcon: Icon(
-                                  Icons.mail_outline_rounded,
+                                  Icons.person_outline_rounded,
                                   color: _emailFocusNode.hasFocus
                                       ? primaryBlue
                                       : const Color(0xFF94A3B8),
                                   size: 20,
                                 ),
-                                hintText: 'Masukkan email kamu',
+                                hintText: 'Username atau email',
                                 hintStyle: GoogleFonts.plusJakartaSans(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w400,

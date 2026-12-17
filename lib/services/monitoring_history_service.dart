@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/monitoring_history_model.dart';
 import '../models/telemetry_data.dart';
+import 'laravel_api_service.dart';
 
 class MonitoringHistoryService extends ChangeNotifier {
   static final MonitoringHistoryService _instance = MonitoringHistoryService._internal();
@@ -49,7 +50,74 @@ class MonitoringHistoryService extends ChangeNotifier {
     } finally {
       _isInitialized = true;
       notifyListeners();
+      // Sinkronkan riwayat dari server Laravel di background
+      syncFromServer();
     }
+  }
+
+  /// Sinkronisasi data riwayat sensor dari server Laravel (/api/mobile/environment-history)
+  Future<bool> syncFromServer({int days = 7}) async {
+    try {
+      final rows = await LaravelApiService.fetchEnvironmentHistory(days: days, limit: 200);
+      if (rows.isEmpty) return false;
+
+      int addedOrUpdated = 0;
+      for (final row in rows) {
+        final rawCreatedAt = row['created_at']?.toString();
+        if (rawCreatedAt == null) continue;
+        final ts = DateTime.tryParse(rawCreatedAt)?.toLocal();
+        if (ts == null) continue;
+
+        final temp = (row['temperature'] as num?)?.toDouble() ?? 0.0;
+        final hum = (row['humidity'] as num?)?.toDouble() ?? 0.0;
+        final mqRaw = (row['air_quality'] as num?)?.toInt() ?? 0;
+        final water = (row['water_level'] as num?)?.toDouble() ?? 0.0;
+        final rainStr = (row['rain_status'] ?? 'Cerah').toString().toLowerCase();
+        final isRaining = rainStr.contains('hujan') || rainStr.contains('basah');
+
+        final floodStatus = water < 20.0
+            ? 'Aman'
+            : (water < 35.0 ? 'Waspada' : 'Siaga');
+        final airQualityStatus = mqRaw < 350
+            ? 'Sangat Bersih'
+            : (mqRaw < 1500 ? 'Normal / Baik' : 'Polusi Ringan');
+
+        final serverRecord = MonitoringHistoryRecord(
+          timestamp: ts,
+          waterLevelCm: water,
+          floodStatus: floodStatus,
+          temperatureC: temp,
+          humidityPercent: hum,
+          mq135Raw: mqRaw,
+          airQualityStatus: airQualityStatus,
+          isRaining: isRaining,
+        );
+
+        final existingIdx = _records.indexWhere((r) =>
+            r.timestamp.year == ts.year &&
+            r.timestamp.month == ts.month &&
+            r.timestamp.day == ts.day &&
+            r.timestamp.hour == ts.hour);
+
+        if (existingIdx >= 0) {
+          _records[existingIdx] = serverRecord;
+        } else {
+          _records.add(serverRecord);
+        }
+        addedOrUpdated++;
+      }
+
+      if (addedOrUpdated > 0) {
+        _records.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+        _pruneOldRecords();
+        await _persist();
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[HistoryService] syncFromServer error: $e');
+    }
+    return false;
   }
 
   /// Ambil 24 titik data riwayat untuk 1 hari tertentu

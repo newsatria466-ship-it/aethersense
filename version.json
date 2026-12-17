@@ -1,6 +1,6 @@
 {
-  "version": "1.0.37",
-  "versionCode": 38,
-  "changelog": "• Maskot Kucing 3D Login Baru: Pose tidur 3D dengan gelembung kaca Zzz, scarf biru daun putih Smart City Tegal, ekor abu-abu berujung putih.\n• Lirikan Mata Natural & Tutup Mata Alami: Mata melirik mengikuti ketikan email, menutup mata secara natural saat password tersembunyi, dan mode mengintip satu mata saat ikon mata ditekan.",
-  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.37/app-release.apk"
+  "version": "1.0.38",
+  "versionCode": 39,
+  "changelog": "• Integrasi Database Laravel Server: Login kini terhubung langsung ke akun database server (tabel users).\n• Sinkronisasi Riwayat Sensor: Grafik monitoring otomatis menyinkronkan data historis dari server.\n• Arsip Laporan Mingguan (PDF): Daftar laporan mingguan PDF dari server kini tampil di modal Riwayat Smart Monitoring lengkap dengan tombol Unduh PDF.",
+  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.38/app-release.apk"
 }

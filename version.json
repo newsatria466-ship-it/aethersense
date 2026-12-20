@@ -1,6 +1,6 @@
 {
-  "version": "1.0.38",
-  "versionCode": 39,
-  "changelog": "• Integrasi Database Laravel Server: Login kini terhubung langsung ke akun database server (tabel users).\n• Sinkronisasi Riwayat Sensor: Grafik monitoring otomatis menyinkronkan data historis dari server.\n• Arsip Laporan Mingguan (PDF): Daftar laporan mingguan PDF dari server kini tampil di modal Riwayat Smart Monitoring lengkap dengan tombol Unduh PDF.",
-  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.38/app-release.apk"
+  "version": "1.0.39",
+  "versionCode": 40,
+  "changelog": "• Form Daftar Akun Baru: Menambahkan modal form registrasi (Email, Username, Password) pada halaman login dengan notifikasi tahap pengembangan.\n• Penyesuaian Demo Login: Pembaruan shortcut akun server pada halaman login.",
+  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.39/app-release.apk"
 }

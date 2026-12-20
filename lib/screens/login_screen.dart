@@ -574,8 +574,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               runSpacing: 6,
                               alignment: WrapAlignment.center,
                               children: [
-                                _buildDemoChip('user@gmail.com', 'pass1234', 'Demo User'),
-                                _buildDemoChip('admin@tegal.go.id', 'admin123', 'Admin'),
+                                _buildDemoChip('admin', 'secret', 'Akun Admin Server'),
                               ],
                             ),
                           ),
@@ -595,16 +594,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Registrasi mandiri segera tersedia. Gunakan akun demo untuk masuk.',
-                                        ),
-                                        duration: Duration(seconds: 2),
-                                      ),
-                                    );
-                                  },
+                                  onTap: _showRegisterSheet,
                                   child: Text(
                                     'Daftar',
                                     style: GoogleFonts.plusJakartaSans(
@@ -633,6 +623,275 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
+  }
+
+  void _showRegisterSheet() {
+    HapticFeedback.lightImpact();
+    final regEmailController = TextEditingController();
+    final regUsernameController = TextEditingController();
+    final regPasswordController = TextEditingController();
+    bool regPasswordVisible = false;
+
+    const primaryBlue = Color(0xFF00A3E0);
+    const darkNavy = Color(0xFF0E2A47);
+    const borderColor = Color(0xFFE5EDF5);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final bottomPadding = MediaQuery.of(ctx).viewInsets.bottom;
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              padding: EdgeInsets.fromLTRB(24, 14, 24, bottomPadding + 24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Daftar Akun',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: darkNavy,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Lengkapi data di bawah untuk membuat akun baru',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        color: const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Field Email
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F7FA),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: TextField(
+                        controller: regEmailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: darkNavy,
+                        ),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(
+                            Icons.mail_outline_rounded,
+                            color: Color(0xFF94A3B8),
+                            size: 20,
+                          ),
+                          hintText: 'Masukkan email',
+                          hintStyle: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: const Color(0xFFA0AEC0),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Field Username
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F7FA),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: TextField(
+                        controller: regUsernameController,
+                        keyboardType: TextInputType.text,
+                        textInputAction: TextInputAction.next,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: darkNavy,
+                        ),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(
+                            Icons.person_outline_rounded,
+                            color: Color(0xFF94A3B8),
+                            size: 20,
+                          ),
+                          hintText: 'Masukkan username',
+                          hintStyle: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: const Color(0xFFA0AEC0),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Field Password
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F7FA),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: TextField(
+                        controller: regPasswordController,
+                        obscureText: !regPasswordVisible,
+                        textInputAction: TextInputAction.done,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: darkNavy,
+                        ),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            color: Color(0xFF94A3B8),
+                            size: 20,
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              regPasswordVisible
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: regPasswordVisible
+                                  ? primaryBlue
+                                  : const Color(0xFF94A3B8),
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              setModalState(() {
+                                regPasswordVisible = !regPasswordVisible;
+                              });
+                            },
+                          ),
+                          hintText: 'Masukkan password',
+                          hintStyle: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: const Color(0xFFA0AEC0),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Tombol Daftar Sekarang
+                    PressableScale(
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Row(
+                              children: [
+                                const Icon(
+                                  Icons.info_outline_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Fitur ini masih dalam tahap pengembangan.',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            backgroundColor: darkNavy,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFF0EAEEB),
+                              Color(0xFF0095D6),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primaryBlue.withValues(alpha: 0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Daftar Sekarang',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(() {
+      regEmailController.dispose();
+      regUsernameController.dispose();
+      regPasswordController.dispose();
+    });
   }
 
   Widget _buildDemoChip(String email, String pass, String label) {

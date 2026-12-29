@@ -1,6 +1,6 @@
 {
-  "version": "1.0.40",
-  "versionCode": 41,
-  "changelog": "• Mode Demo / Share Screen Aman di Login: Kolom password kini memakai custom masking Flutter agar tidak memicu layar hitam (blackscreen) atau blokir screenshot sistem HP saat share screen Zoom/rekam layar, sambil tetap menyembunyikan password menjadi titik-titik.",
-  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.40/app-release.apk"
+  "version": "1.0.41",
+  "versionCode": 42,
+  "changelog": "• Pembaruan Tata Letak Smart Parking: Menghapus 2 card Sensor IR Masuk/Keluar dan memindahkan tombol Trigger Masuk (+1) & Trigger Keluar (-1) langsung ke posisi tersebut agar lebih ringkas dan mudah dijangkau.",
+  "apkUrl": "https://github.com/newsatria466-ship-it/aethersense/releases/download/v1.0.41/app-release.apk"
 }

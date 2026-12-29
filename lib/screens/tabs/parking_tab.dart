@@ -298,39 +298,134 @@ class _ParkingTabState extends State<ParkingTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Status Sensor & Servo Alat (ESP32)',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
-                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Simulasi Trigger & Status Servo (ESP32)',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cyan.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'MQTT TRIGGER',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.cyan,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              // IR Entry Sensor Card
+                              // Trigger Masuk (+1)
                               Expanded(
-                                child: _buildSensorStatusCard(
-                                  title: 'Sensor IR Masuk',
-                                  isActive: isIrEntryActive,
-                                  activeText: 'Mobil Terdeteksi',
-                                  inactiveText: 'Jalur Bersih (Standby)',
-                                  icon: Icons.sensors_rounded,
-                                  isDark: isDark,
+                                child: PressableScale(
+                                  onTap: occupied >= total
+                                      ? null
+                                      : () {
+                                          final nextSlot = occupied + 1;
+                                          _visualizerKey.currentState?.animateCarEnteringSlot(nextSlot);
+                                          controller.simulateCarEntry();
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              backgroundColor: AppColors.green,
+                                              content: Text('Trigger IR Masuk: Palang buka -> Mobil masuk Slot P$nextSlot'),
+                                              duration: const Duration(seconds: 2),
+                                            ),
+                                          );
+                                        },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: (occupied >= total ? Colors.grey : AppColors.green).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: (occupied >= total ? Colors.grey : AppColors.green).withValues(alpha: 0.4),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.directions_car_rounded,
+                                          size: 17,
+                                          color: occupied >= total ? Colors.grey : AppColors.green,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Trigger Masuk (+1)',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: occupied >= total ? Colors.grey : AppColors.green,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              // IR Exit Sensor Card
+                              // Trigger Keluar (-1)
                               Expanded(
-                                child: _buildSensorStatusCard(
-                                  title: 'Sensor IR Keluar',
-                                  isActive: isIrExitActive,
-                                  activeText: 'Mobil Terdeteksi',
-                                  inactiveText: 'Jalur Bersih (Standby)',
-                                  icon: Icons.sensors_rounded,
-                                  isDark: isDark,
+                                child: PressableScale(
+                                  onTap: occupied <= 0
+                                      ? null
+                                      : () {
+                                          _visualizerKey.currentState?.animateCarExitingSlot(occupied);
+                                          controller.simulateCarExit();
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              backgroundColor: AppColors.danger,
+                                              content: Text('Trigger IR Keluar: Palang buka -> Mobil di Slot P$occupied meluncur keluar lewat gerbang OUT'),
+                                              duration: const Duration(seconds: 2),
+                                            ),
+                                          );
+                                        },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: (occupied <= 0 ? Colors.grey : AppColors.danger).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: (occupied <= 0 ? Colors.grey : AppColors.danger).withValues(alpha: 0.4),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.logout_rounded,
+                                          size: 17,
+                                          color: occupied <= 0 ? Colors.grey : AppColors.danger,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Trigger Keluar (-1)',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: occupied <= 0 ? Colors.grey : AppColors.danger,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -360,177 +455,6 @@ class _ParkingTabState extends State<ParkingTab> {
                   ),
                 ),
 
-                // Quick Action & Trigger Hardware Test Panel
-                SliverToBoxAdapter(
-                  child: StaggeredEntrance(
-                    index: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.surfaceDark : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isDark ? AppColors.borderDark : AppColors.border,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.02),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Uji Coba & Simulasi Trigger Alat',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.cyan.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    'MQTT TRIGGER',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.cyan,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Gunakan tombol di bawah untuk menguji pergerakan palang servo dan kuota slot jika belum ada mobil fisik melintas di depan sensor IR.',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Action Buttons: Car In & Car Out
-                            Row(
-                              children: [
-                                // Mobil Masuk
-                                Expanded(
-                                  child: PressableScale(
-                                    onTap: occupied >= total
-                                        ? null
-                                        : () {
-                                            final nextSlot = occupied + 1;
-                                            _visualizerKey.currentState?.animateCarEnteringSlot(nextSlot);
-                                            controller.simulateCarEntry();
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                backgroundColor: AppColors.green,
-                                                content: Text('Trigger IR Masuk: Palang buka -> Mobil masuk Slot P$nextSlot'),
-                                                duration: const Duration(seconds: 2),
-                                              ),
-                                            );
-                                          },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                                      decoration: BoxDecoration(
-                                        color: (occupied >= total ? Colors.grey : AppColors.green).withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: (occupied >= total ? Colors.grey : AppColors.green).withValues(alpha: 0.35),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.directions_car_rounded,
-                                            size: 16,
-                                            color: occupied >= total ? Colors.grey : AppColors.green,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            'Trigger Masuk (+1)',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: occupied >= total ? Colors.grey : AppColors.green,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Mobil Keluar
-                                Expanded(
-                                  child: PressableScale(
-                                    onTap: occupied <= 0
-                                        ? null
-                                        : () {
-                                            _visualizerKey.currentState?.animateCarExitingSlot(occupied);
-                                            controller.simulateCarExit();
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                backgroundColor: AppColors.danger,
-                                                content: Text('Trigger IR Keluar: Palang buka -> Mobil di Slot P$occupied meluncur keluar lewat gerbang OUT'),
-                                                duration: const Duration(seconds: 2),
-                                              ),
-                                            );
-                                          },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                                      decoration: BoxDecoration(
-                                        color: (occupied <= 0 ? Colors.grey : AppColors.danger).withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: (occupied <= 0 ? Colors.grey : AppColors.danger).withValues(alpha: 0.35),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.logout_rounded,
-                                            size: 16,
-                                            color: occupied <= 0 ? Colors.grey : AppColors.danger,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            'Trigger Keluar (-1)',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: occupied <= 0 ? Colors.grey : AppColors.danger,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
                 const SliverToBoxAdapter(
                   child: SizedBox(height: 110),
                 ),
@@ -539,88 +463,6 @@ class _ParkingTabState extends State<ParkingTab> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildSensorStatusCard({
-    required String title,
-    required bool isActive,
-    required String activeText,
-    required String inactiveText,
-    required IconData icon,
-    required bool isDark,
-  }) {
-    final statusColor = isActive ? AppColors.warning : AppColors.green;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isActive ? statusColor.withValues(alpha: 0.5) : (isDark ? AppColors.borderDark : AppColors.border),
-          width: isActive ? 1.5 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isActive ? statusColor.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 16, color: statusColor),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isActive ? 'TERDETEKSI' : 'STANDBY',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            isActive ? activeText : inactiveText,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
-              color: statusColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

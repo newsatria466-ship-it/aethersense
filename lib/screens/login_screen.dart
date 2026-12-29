@@ -6,6 +6,29 @@ import '../widgets/interactive_cat_mascot.dart';
 import '../widgets/pressable_scale.dart';
 import 'main_navigation_screen.dart';
 
+class _MaskedPasswordController extends TextEditingController {
+  bool isMasked = true;
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    if (!isMasked) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+    return TextSpan(
+      text: List.filled(value.text.length, '•').join(),
+      style: style,
+    );
+  }
+}
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,7 +38,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+  final _MaskedPasswordController _passwordController = _MaskedPasswordController();
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
 
@@ -125,6 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
     HapticFeedback.lightImpact();
     setState(() {
       _isPasswordVisible = !_isPasswordVisible;
+      _passwordController.isMasked = !_isPasswordVisible;
       if (_passwordFocusNode.hasFocus) {
         _mascotState = _isPasswordVisible
             ? CatMascotState.passwordVisible
@@ -463,7 +487,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: TextField(
                               controller: _passwordController,
                               focusNode: _passwordFocusNode,
-                              obscureText: !_isPasswordVisible,
+                              obscureText: false,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              keyboardType: TextInputType.text,
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _handleLogin(),
                               style: GoogleFonts.plusJakartaSans(
@@ -629,7 +656,7 @@ class _LoginScreenState extends State<LoginScreen> {
     HapticFeedback.lightImpact();
     final regEmailController = TextEditingController();
     final regUsernameController = TextEditingController();
-    final regPasswordController = TextEditingController();
+    final regPasswordController = _MaskedPasswordController();
     bool regPasswordVisible = false;
 
     const primaryBlue = Color(0xFF00A3E0);
@@ -769,7 +796,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       child: TextField(
                         controller: regPasswordController,
-                        obscureText: !regPasswordVisible,
+                        obscureText: false,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        keyboardType: TextInputType.text,
                         textInputAction: TextInputAction.done,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 14,
@@ -795,6 +825,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: () {
                               setModalState(() {
                                 regPasswordVisible = !regPasswordVisible;
+                                regPasswordController.isMasked = !regPasswordVisible;
                               });
                             },
                           ),
